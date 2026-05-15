@@ -7,6 +7,9 @@ use App\Models\Persona;
 use Illuminate\Support\Facades\Storage;
 use App\Models\Configuracion;
 use Barryvdh\DomPDF\Facade\Pdf;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Log;
+
 
 class OperadorController extends Controller
 {
@@ -27,63 +30,60 @@ public function index()
         return view('operador.cargar-personal');
     }
 
-  public function guardarPersonal(Request $request)
+public function guardarPersonal(Request $request)
 {
-    // 1. Validaciones base
+    // 1. Validaciones Dinámicas
     $rules = [
         'tipo_registro' => 'required|in:empleado,nino',
         'nombre'        => 'required|string|max:255',
         'apellido'      => 'required|string|max:255',
-        'foto'          => 'nullable|image|mimes:jpeg,png,jpg,gif|max:2048',
+        'foto'          => 'nullable|image|mimes:jpeg,png,jpg|max:2048',
     ];
 
-    // 2. Validaciones específicas por tipo
     if ($request->tipo_registro === 'empleado') {
-        $rules['cedula'] = 'required|string|max:255|unique:personas,cedula';
-        $rules['cargo']  = 'required|string|max:255';
+        $rules['cedula'] = 'required|string|unique:personas,cedula';
+        $rules['cargo']  = 'required|string';
     } else {
-        // Para niños, edad y datos de representante son obligatorios
-        $rules['edad']                 = 'required|numeric';
-        $rules['representante_nombre'] = 'required|string|max:255';
+        $rules['representante_nombre'] = 'required|string';
         $rules['telefono_emergencia']  = 'required|string';
     }
 
     $request->validate($rules);
 
-    // 3. Selección de datos permitidos
-    $data = $request->only([
-        'tipo_registro', 'nombre', 'apellido', 'cedula', 'cargo',
-        'departamento', 'edad', 'representante_nombre',
-        'telefono_emergencia', 'alergias', 'grupo_sanguineo'
-    ]);
+    // 2. Preparación de datos
+    $data = $request->all();
 
-    // 4. --- SOLUCIÓN AL ERROR SQLSTATE[23502] ---
-    // Si es un niño, asignamos valores por defecto a los campos NOT NULL de la BD
+    // Lógica para Niños (Valores por defecto para evitar errores SQL)
     if ($request->tipo_registro === 'nino') {
-        $data['cargo'] = 'PLAN VACACIONAL'; //
-        $data['departamento'] = 'BIENESTAR SOCIAL'; //
-
-        // Si la cédula también es obligatoria en BD, asignamos un valor temporal
-        if (empty($data['cedula'])) {
-            $data['cedula'] = 'PV-' . time(); //
-        }
+        $data['cargo'] = 'PLAN VACACIONAL';
+        $data['departamento'] = 'BIENESTAR SOCIAL';
+        $data['cedula'] = $data['cedula'] ?? 'PV-' . time();
     }
 
-    // 5. Procesar Fotografía
+    // 3. Procesar Foto
     if ($request->hasFile('foto')) {
         $data['foto'] = $request->file('foto')->store('fotos', 'public');
     }
 
-    // 6. Guardar en BD con manejo de errores
+    // 4. GUARDADO CON REUTILIZACIÓN DE ID Y TRANSACCIÓN
     try {
-        Persona::create($data); //
-    } catch (\Exception $e) {
-        return back()->with('error', 'Error al guardar en base de datos: ' . $e->getMessage());
-    }
+        DB::transaction(function () use ($data, $request) {
+            $proximoId = $this->obtenerProximoIdDisponible();
 
-    // 7. Redirección dinámica
-    $ruta = ($request->tipo_registro === 'empleado') ? 'operador.listado-personal' : 'operador.listado-vacacional';
-    return redirect()->route($ruta)->with('status', 'Registro guardado exitosamente.');
+            $persona = new Persona($data);
+            $persona->id = $proximoId; // Forzamos el ID que estaba libre
+            $persona->save();
+
+            // Sincronizamos la secuencia de PostgreSQL
+            DB::statement("SELECT setval(pg_get_serial_sequence('personas', 'id'), (SELECT MAX(id) FROM personas))");
+        });
+
+        $ruta = ($request->tipo_registro === 'empleado') ? 'operador.listado-personal' : 'operador.listado-vacacional';
+        return redirect()->route($ruta)->with('status', 'Registro creado con éxito ocupando un ID disponible.');
+
+    } catch (\Exception $e) {
+        return back()->with('error', 'Error técnico: ' . $e->getMessage());
+    }
 }
 
    public function listadoPersonal()
@@ -110,34 +110,39 @@ public function listadoVacacional()
         return view('operador.editar-personal', compact('persona'));
     }
 
-  public function actualizarPersonal(Request $request, $id)
+public function actualizarPersonal(Request $request, $id)
 {
     $persona = Persona::findOrFail($id);
 
     $request->validate([
-        'nombre'   => 'required|string|max:255',
-        'apellido' => 'required|string|max:255',
-        'cedula'   => 'required|numeric|unique:personas,cedula,' . $id,
-        'cargo'    => 'required|string|max:255',
-        'foto'     => 'nullable|image|mimes:jpg,jpeg,png|max:2048',
+        'nombre'       => 'required|string|max:255',
+        'apellido'     => 'required|string|max:255',
+        'cedula'       => 'required|numeric|unique:personas,cedula,' . $id,
+        'cargo'        => 'required|string|max:255',
+        'departamento' => 'required|string|max:255', // <--- IMPORTANTE: Validar el departamento
+        'foto'         => 'nullable|image|mimes:jpg,jpeg,png|max:2048',
     ]);
 
-    $persona->nombre = $request->nombre;
-    $persona->apellido = $request->apellido;
-    $persona->cedula = $request->cedula;
-    $persona->cargo = $request->cargo;
+    // Asignación de datos
+    $persona->nombre       = $request->nombre;
+    $persona->apellido     = $request->apellido;
+    $persona->cedula       = $request->cedula;
+    $persona->cargo        = $request->cargo;
+    $persona->departamento = $request->departamento; // <--- ESTO ES LO QUE FALTABA
 
     if ($request->hasFile('foto')) {
-        // Opcional: Eliminar la foto vieja antes de guardar la nueva
-        // Storage::delete('public/' . $persona->foto);
+        // Opcional: eliminar foto anterior si existe
+        if ($persona->foto) {
+            Storage::disk('public')->delete($persona->foto);
+        }
         $path = $request->file('foto')->store('fotos', 'public');
         $persona->foto = $path;
     }
 
-    $persona->save();
+    $persona->save(); // Al guardar aquí, el Trait Auditable registrará el cambio
 
     return redirect()->route('operador.listado-personal')
-                     ->with('status', '¡Personal actualizado con éxito!');
+                     ->with('status', '¡Información actualizada y auditada correctamente!');
 }
 
 public function verCarnet($id)
@@ -244,20 +249,21 @@ private function getOptimizedImage($path, $enStorage = true, $maxWidth = null)
     return 'data:image/' . $type . ';base64,' . base64_encode($data);
 }
 
-    public function borrarPersonal($id)
-    {
-        $persona = Persona::findOrFail($id);
+   public function borrarPersonal($id)
+{
+    $persona = Persona::findOrFail($id);
 
-        // Borrar foto si existe
-        if ($persona->foto) {
-            Storage::disk('public')->delete($persona->foto);
-        }
-
-        $persona->delete();
-
-        return redirect()->route('operador.listado-personal')->with('status', 'Personal borrado exitosamente.');
+    if ($persona->foto) {
+        // Asegúrate de que la ruta guardada en BD coincida con la estructura del storage
+        Storage::disk('public')->delete($persona->foto);
     }
 
+    $persona->delete();
+
+    // Después de borrar, podrías opcionalmente redirigir al listado
+    // y avisar que el ID ha quedado disponible.
+    return redirect()->back()->with('status', "Registro eliminado. El ID {$id} ahora está libre para un nuevo uso.");
+}
     public function generarPdf($id)
 {
     $persona = Persona::findOrFail($id);
@@ -397,5 +403,18 @@ public function actualizarVacacional(Request $request, $id)
 
     return redirect()->route('operador.ver-carnet-nino', $persona->id)
                      ->with('status', 'Datos del participante actualizados correctamente.');
+}
+
+private function obtenerProximoIdDisponible()
+{
+    $resultado = DB::select("
+        SELECT min(t1.id + 1) AS gap
+        FROM personas t1
+        WHERE NOT EXISTS (SELECT t2.id FROM personas t2 WHERE t2.id = t1.id + 1)
+    ");
+
+    $gap = $resultado[0]->gap ?? 1;
+    $existeUno = Persona::where('id', 1)->exists();
+    return !$existeUno ? 1 : $gap;
 }
 }

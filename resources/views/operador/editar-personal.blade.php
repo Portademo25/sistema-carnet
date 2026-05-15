@@ -15,13 +15,13 @@
         letter-spacing: 0.5px;
         margin-bottom: 8px;
     }
-    .form-control {
+    .form-control, .form-select {
         border-radius: 12px;
         padding: 12px 15px;
         border: 1.5px solid #e2e8f0;
         transition: all 0.3s;
     }
-    .form-control:focus {
+    .form-control:focus, .form-select:focus {
         border-color: #4361ee;
         box-shadow: 0 0 0 4px rgba(67, 97, 238, 0.1);
     }
@@ -56,6 +56,14 @@
         background: #3751d4;
         transform: translateY(-2px);
     }
+    .user-avatar {
+        background: #4361ee;
+        color: white;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        border-radius: 12px;
+    }
 </style>
 
 <div class="container py-5">
@@ -88,7 +96,7 @@
                                 <label for="nombre" class="form-label">Nombre</label>
                                 <div class="input-group">
                                     <span class="input-group-text"><i class="fas fa-user"></i></span>
-                                    <input type="text" class="form-control" id="nombre" name="nombre" value="{{ $persona->nombre }}" required>
+                                    <input type="text" class="form-control" id="nombre" name="nombre" value="{{ old('nombre', $persona->nombre) }}" required>
                                 </div>
                             </div>
 
@@ -96,7 +104,7 @@
                                 <label for="apellido" class="form-label">Apellido</label>
                                 <div class="input-group">
                                     <span class="input-group-text"><i class="fas fa-user"></i></span>
-                                    <input type="text" class="form-control" id="apellido" name="apellido" value="{{ $persona->apellido }}" required>
+                                    <input type="text" class="form-control" id="apellido" name="apellido" value="{{ old('apellido', $persona->apellido) }}" required>
                                 </div>
                             </div>
 
@@ -104,7 +112,7 @@
                                 <label for="cedula" class="form-label">Cédula de Identidad</label>
                                 <div class="input-group">
                                     <span class="input-group-text"><i class="fas fa-id-card"></i></span>
-                                    <input type="number" class="form-control" id="cedula" name="cedula" value="{{ $persona->cedula }}" required>
+                                    <input type="number" class="form-control" id="cedula" name="cedula" value="{{ old('cedula', $persona->cedula) }}" required>
                                 </div>
                             </div>
 
@@ -112,7 +120,39 @@
                                 <label for="cargo" class="form-label">Cargo / Función</label>
                                 <div class="input-group">
                                     <span class="input-group-text"><i class="fas fa-briefcase"></i></span>
-                                    <input type="text" class="form-control" id="cargo" name="cargo" value="{{ $persona->cargo }}" required>
+                                    <input type="text" class="form-control" id="cargo" name="cargo" value="{{ old('cargo', $persona->cargo) }}" required>
+                                </div>
+                            </div>
+
+                            <div class="col-12 mb-4">
+                                <label for="departamento" class="form-label">Dirección / Departamento</label>
+                                <div class="input-group">
+                                    <span class="input-group-text"><i class="fas fa-sitemap"></i></span>
+                                    <select class="form-select" id="departamento" name="departamento" required>
+                                        <option value="" disabled>Seleccione una dirección...</option>
+                                        @php
+                                            $direcciones = [
+                                                'DIRECCIÓN EJECUTIVA' => 'Dirección Ejecutiva',
+                                                'OFICINA DE TECNOLOGÍA DE LA INFORMACIÓN Y COMUNICACIONES' => 'Oficina de Tecnología de la Información y la Comunicación',
+                                                'OFICINA DE GESTIÓN HUMANA' => 'Oficina de Gestión Humana',
+                                                'OFICINA DE GESTIÓN ADMINISTRATIVA' => 'Oficina de Gestión Administrativa',
+                                                'ASESORÍA LEGAL' => 'Asesoría Legal',
+                                                'OFICINA DE PLANIFICACIÓN, PRESUPUESTO Y CONTROL DE GESTIÓN' => 'Oficina de Planificación, Presupuesto y Control de Gestión',
+                                                'DIRECCIÓN DE DESPACHO' => 'Dirección de Despacho',
+                                                'DIRECCIÓN DE RECAUDACIÓN Y ADMINISTRACIÓN FINANCIERA' => 'Dirección de Recaudación y Administración Financiera',
+                                                'DIRECCIÓN DE FISCALIZACIÓN DE LOS CONTRIBUYENTES' => 'Dirección de Fiscalización de los Contribuyentes',
+                                                'DIRECCIÓN DE GESTIÓN Y EVALUACIÓN DE PROYECTOS' => 'Dirección de Gestión y Evaluación de Proyectos',
+                                                'DIRECCIÓN DE CAPACITACIÓN EN MATERIA DE PREVENCIÓN LABORAL' => 'Dirección de Capacitación en Materia de Prevensión Laboral',
+                                                'DIRECCIÓN DE RED NACIONAL' => 'Dirección de Red Nacional'
+                                            ];
+                                            $currentDepto = old('departamento', $persona->departamento);
+                                        @endphp
+                                        @foreach($direcciones as $valor => $texto)
+                                            <option value="{{ $valor }}" {{ $currentDepto == $valor ? 'selected' : '' }}>
+                                                {{ $texto }}
+                                            </option>
+                                        @endforeach
+                                    </select>
                                 </div>
                             </div>
 

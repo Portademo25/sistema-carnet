@@ -3,9 +3,11 @@
 namespace App\Models;
 
 use Illuminate\Database\Eloquent\Model;
+use App\Traits\Auditable;
 
 class Persona extends Model
 {
+    use Auditable;
     protected $fillable = [
     'tipo_registro',
     'nombre',
@@ -18,6 +20,7 @@ class Persona extends Model
     'representante_nombre',
     'telefono_emergencia',
     'alergias',
-    'grupo_sanguineo'
+    'grupo_sanguineo',
+    'status'
 ];
 }

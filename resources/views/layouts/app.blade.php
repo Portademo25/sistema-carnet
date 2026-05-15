@@ -11,11 +11,8 @@
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;600;700&display=swap" rel="stylesheet">
-
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
-
     <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
-
 
     <style>
         body {
@@ -46,7 +43,6 @@
             border-radius: 10px; font-weight: bold; margin-right: 10px;
         }
 
-        /* Estilos del Dropdown mejorados */
         .dropdown-menu {
             border: none;
             box-shadow: 0 10px 25px rgba(0,0,0,0.1);
@@ -85,7 +81,6 @@
             box-shadow: 0 0 0 2px rgba(16, 185, 129, 0.2);
         }
 
-        /* Animación de entrada */
         .animate { animation-duration: 0.2s; animation-fill-mode: both; }
         @keyframes slideIn {
             0% { transform: translateY(1rem); opacity: 0; }
@@ -136,9 +131,13 @@
                                     <a class="dropdown-item" href="{{ route('profile.edit') }}">
                                         <i class="fas fa-user-circle me-2 opacity-50"></i> Mi Perfil
                                     </a>
-                                    <a class="dropdown-item" href="#">
-                                        <i class="fas fa-cog me-2 opacity-50"></i> Ajustes
-                                    </a>
+
+                                    {{-- Validación de Rol Administrador para Ajustes --}}
+                                    @if(Auth::user()->hasRole('Administrador'))
+                                        <a class="dropdown-item" href="{{ route('admin.ajustes.index') }}">
+                                            <i class="fas fa-cog me-2 opacity-50"></i> Ajustes
+                                        </a>
+                                    @endif
 
                                     <div class="dropdown-divider"></div>
 
@@ -190,16 +189,7 @@
         </div>
     </footer>
 
-   @vite(['resources/js/app.js'])
-
+    @vite(['resources/js/app.js'])
     <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
-    <script>
-        document.addEventListener('DOMContentLoaded', function () {
-            var dropdownElementList = [].slice.call(document.querySelectorAll('.dropdown-toggle'))
-            var dropdownList = dropdownElementList.map(function (dropdownToggleEl) {
-                return new bootstrap.Dropdown(dropdownToggleEl)
-            });
-        });
-    </script>
 </body>
 </html>

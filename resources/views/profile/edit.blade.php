@@ -79,11 +79,21 @@
                 </div>
             </div>
 
-            <div class="text-center mt-4">
-                <a href="{{ route('operador.dashboard')}}" class="text-muted text-decoration-none small">
-                    <i class="fas fa-chevron-left me-1"></i> Volver atrás
-                </a>
-            </div>
+    <div class="text-center mt-4">
+    @if(auth()->user()->hasRole('Administrador'))
+        <a href="{{ route('admin.dashboard') }}" class="text-muted text-decoration-none small">
+            <i class="fas fa-chevron-left me-1"></i> Volver al Panel de Administrador
+        </a>
+    @elseif(auth()->user()->hasRole('Operador'))
+        <a href="{{ route('operador.dashboard') }}" class="text-muted text-decoration-none small">
+            <i class="fas fa-chevron-left me-1"></i> Volver al Panel de Operador
+        </a>
+    @elseif(auth()->user()->hasRole('Auditor'))
+        <a href="{{ route('auditor.dashboard') }}" class="text-muted text-decoration-none small">
+            <i class="fas fa-chevron-left me-1"></i> Volver al Panel de Auditoría
+        </a>
+    @endif
+</div>
         </div>
     </div>
 </div>

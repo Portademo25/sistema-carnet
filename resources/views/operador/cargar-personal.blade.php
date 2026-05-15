@@ -15,7 +15,7 @@
     }
     .img-preview {
         width: 150px;
-        height: 180px; /* Proporción más cercana a carnet */
+        height: 180px;
         object-fit: cover;
         border-radius: 12px;
         border: 2px dashed #ccc;
@@ -42,24 +42,41 @@
         </a>
         <div>
             <h2 class="fw-bold mb-0">Registro de Personas</h2>
-            <p class="text-muted mb-0">Selecciona el tipo de registro para adaptar los campos.</p>
+            <p class="text-muted mb-0">Sistema SIGH2025 - Gestión de Identificación</p>
         </div>
     </div>
+
+    {{-- Manejo de Alertas --}}
+    @if ($errors->any())
+        <div class="alert alert-danger shadow-sm border-0 mb-4" style="border-radius: 12px;">
+            <ul class="mb-0">
+                @foreach ($errors->all() as $error)
+                    <li><i class="fas fa-exclamation-circle me-2"></i> {{ $error }}</li>
+                @endforeach
+            </ul>
+        </div>
+    @endif
+
+    @if (session('status'))
+        <div class="alert alert-success shadow-sm border-0 mb-4" style="border-radius: 12px;">
+            <i class="fas fa-check-circle me-2"></i> {{ session('status') }}
+        </div>
+    @endif
 
     <div class="row justify-content-center">
         <div class="col-lg-11">
             <div class="card shadow-sm form-card">
                 <div class="card-body p-4 p-md-5">
 
-                    <form method="POST" action="{{ route('operador.guardar-personal') }}" enctype="multipart/form-data">
+                    <form method="POST" action="{{ route('operador.guardar-personal') }}" enctype="multipart/form-data" id="mainForm">
                         @csrf
 
                         <div class="row mb-4">
                             <div class="col-md-6">
                                 <label class="form-label fw-bold text-primary">¿Qué tipo de carnet vas a generar?</label>
                                 <select class="form-select form-select-lg shadow-sm" name="tipo_registro" id="tipo_registro" onchange="toggleFields()">
-                                    <option value="empleado">Personal Institucional (Empleado)</option>
-                                    <option value="nino">Plan Vacacional (Niño/a)</option>
+                                    <option value="empleado" {{ old('tipo_registro') == 'empleado' ? 'selected' : '' }}>Personal Institucional (Empleado)</option>
+                                    <option value="nino" {{ old('tipo_registro') == 'nino' ? 'selected' : '' }}>Plan Vacacional (Niño/a)</option>
                                 </select>
                             </div>
                         </div>
@@ -70,56 +87,72 @@
                                 <div class="row">
                                     <div class="col-md-6 mb-3">
                                         <label class="form-label fw-semibold">Nombre</label>
-                                        <input type="text" class="form-control" name="nombre" placeholder="Ej. Juan" required>
+                                        <input type="text" class="form-control" name="nombre" value="{{ old('nombre') }}" placeholder="Ej. Juan" required>
                                     </div>
                                     <div class="col-md-6 mb-3">
                                         <label class="form-label fw-semibold">Apellido</label>
-                                        <input type="text" class="form-control" name="apellido" placeholder="Ej. Pérez" required>
+                                        <input type="text" class="form-control" name="apellido" value="{{ old('apellido') }}" placeholder="Ej. Pérez" required>
                                     </div>
                                 </div>
 
+                                {{-- Sección Empleado --}}
                                 <div id="campos-empleado">
                                     <div class="section-divider">Información Laboral</div>
                                     <div class="row">
                                         <div class="col-md-6 mb-3">
                                             <label class="form-label fw-semibold">Cédula / ID</label>
-                                            <input type="text" class="form-control" name="cedula" id="cedula" placeholder="V-00.000.000">
+                                            <input type="text" class="form-control" name="cedula" value="{{ old('cedula') }}" placeholder="V-00.000.000">
                                         </div>
                                         <div class="col-md-6 mb-3">
                                             <label class="form-label fw-semibold">Cargo</label>
-                                            <input type="text" class="form-control" name="cargo" placeholder="Ej. Analista">
+                                            <input type="text" class="form-control" name="cargo" value="{{ old('cargo') }}" placeholder="Ej. Analista">
                                         </div>
                                         <div class="col-md-12 mb-3">
-                                            <label class="form-label fw-semibold">Departamento</label>
-                                            <input type="text" class="form-control" name="departamento" placeholder="Ej. Recursos Humanos">
+                                            <label class="form-label fw-semibold">Dirección / Departamento</label>
+                                            <select class="form-select" name="departamento">
+                                                <option value="" selected disabled>Seleccione una dirección...</option>
+                                                <option value="DIRECCIÓN EJECUTIVA" {{ old('departamento') == 'DIRECCIÓN EJECUTIVA' ? 'selected' : '' }}>Dirección Ejecutiva</option>
+                                                <option value="OFICINA DE TECNOLOGÍA DE LA INFORMACIÓN Y COMUNICACIONES" {{ old('departamento') == 'OFICINA DE TECNOLOGÍA DE LA INFORMACIÓN Y COMUNICACIONES' ? 'selected' : '' }}>Oficina de Tecnología de la Información y la Comunicación</option>
+                                                <option value="OFICINA DE GESTIÓN HUMANA" {{ old('departamento') == 'OFICINA DE GESTIÓN HUMANA' ? 'selected' : '' }}>Oficina de Gestión Humana</option>
+                                                <option value="OFICINA DE GESTIÓN ADMINISTRATIVA" {{ old('departamento') == 'OFICINA DE GESTIÓN ADMINISTRATIVA' ? 'selected' : '' }}>Oficina de Gestión Administrativa</option>
+                                                <option value="ASESORÍA LEGAL" {{ old('departamento') == 'ASESORÍA LEGAL' ? 'selected' : '' }}>Asesoría Legal</option>
+                                                <option value="OFICINA DE PLANIFICACIÓN, PRESUPUESTO Y CONTROL DE GESTIÓN" {{ old('departamento') == 'OFICINA DE PLANIFICACIÓN, PRESUPUESTO Y CONTROL DE GESTIÓN' ? 'selected' : '' }}>Oficina de Planificación, Presupuesto y Control de Gestión</option>
+                                                <option value="DIRECCIÓN DE DESPACHO" {{ old('departamento') == 'DIRECCIÓN DE DESPACHO' ? 'selected' : '' }}>Dirección de Despacho</option>
+                                                <option value="DIRECCIÓN DE RECAUDACIÓN Y ADMINISTRACIÓN FINANCIERA" {{ old('departamento') == 'DIRECCIÓN DE RECAUDACIÓN Y ADMINISTRACIÓN FINANCIERA' ? 'selected' : '' }}>Dirección de Recaudación y Administración Financiera</option>
+                                                <option value="COMUNICACIONES Y RR.PP" {{ old('departamento') == 'DIRECCIÓN DE FISCALIZACIÓN DE LOS CONTRIBUYENTES' ? 'selected' : '' }}>Dirección de Fiscalización de los Contribuyentes</option>
+                                                <option value="DIRECCIÓN DE GESTIÓN Y EVALUACIÓN DE PROYECTOS" {{ old('departamento') == 'DIRECCIÓN DE GESTIÓN Y EVALUACIÓN DE PROYECTOS' ? 'selected' : '' }}>Dirección de Gestión y Evaluación de Proyectos</option>
+                                                <option value="DIRECCIÓN DE CAPACITACIÓN EN MATERIA DE PREVENCIÓN LABORAL" {{ old('departamento') == 'DIRECCIÓN DE CAPACITACIÓN EN MATERIA DE PREVENCIÓN LABORAL' ? 'selected' : '' }}>Dirección de Capacitación en Materia de Prevensión Laboral</option>
+                                                <option value="DIRECCIÓN DE RED NACIONAL" {{ old('departamento') == 'DIRECCIÓN DE RED NACIONAL' ? 'selected' : '' }}>Dirección de Red Nacional</option>
+                                            </select>
                                         </div>
                                     </div>
                                 </div>
 
+                                {{-- Sección Niño --}}
                                 <div id="campos-nino" style="display: none;">
                                     <div class="section-divider">Información del Niño/a</div>
                                     <div class="row">
                                         <div class="col-md-4 mb-3">
                                             <label class="form-label fw-semibold">Edad</label>
-                                            <input type="number" class="form-control" name="edad" placeholder="Ej. 8">
+                                            <input type="number" class="form-control" name="edad" value="{{ old('edad') }}" placeholder="Ej. 8">
                                         </div>
                                         <div class="col-md-8 mb-3">
                                             <label class="form-label fw-semibold">Grupo Sanguíneo</label>
-                                            <input type="text" class="form-control" name="grupo_sanguineo" placeholder="Ej. ORH+">
+                                            <input type="text" class="form-control" name="grupo_sanguineo" value="{{ old('grupo_sanguineo') }}" placeholder="Ej. ORH+">
                                         </div>
                                         <div class="col-md-12 mb-3">
                                             <label class="form-label fw-semibold text-danger">Alergias / Observaciones</label>
-                                            <input type="text" class="form-control" name="alergias" placeholder="Ej. Maní, Penicilina o Ninguna">
+                                            <input type="text" class="form-control" name="alergias" value="{{ old('alergias') }}" placeholder="Ej. Maní o Ninguna">
                                         </div>
 
                                         <div class="section-divider">Representante</div>
                                         <div class="col-md-7 mb-3">
                                             <label class="form-label fw-semibold">Nombre del Representante</label>
-                                            <input type="text" class="form-control" name="representante_nombre" placeholder="Ej. María Pérez">
+                                            <input type="text" class="form-control" name="representante_nombre" value="{{ old('representante_nombre') }}" placeholder="Ej. María Pérez">
                                         </div>
                                         <div class="col-md-5 mb-3">
                                             <label class="form-label fw-semibold">Teléfono de Emergencia</label>
-                                            <input type="text" class="form-control" name="telefono_emergencia" placeholder="04xx-0000000">
+                                            <input type="text" class="form-control" name="telefono_emergencia" value="{{ old('telefono_emergencia') }}" placeholder="04xx-0000000">
                                         </div>
                                     </div>
                                 </div>
@@ -134,8 +167,8 @@
                                 </div>
 
                                 <div class="w-100 px-3">
-                                    <input type="file" class="form-control form-control-sm" id="foto" name="foto" accept="image/*" onchange="previewImage(this)">
-                                    <p class="text-muted small mt-2 text-center">Fondo blanco recomendado para mejor contraste.</p>
+                                    <input type="file" class="form-control form-control-sm" id="foto" name="foto" accept="image/*" capture="user" onchange="previewImage(this)">
+                                    <p class="text-muted small mt-2 text-center">Formato recomendado: Vertical (3x4).</p>
                                 </div>
                             </div>
                         </div>
@@ -145,7 +178,7 @@
                         <div class="d-flex justify-content-end gap-2">
                             <a href="{{ route('operador.dashboard') }}" class="btn btn-light rounded-pill px-4 border">Cancelar</a>
                             <button type="submit" class="btn btn-primary rounded-pill px-5 shadow-sm fw-bold">
-                                <i class="fas fa-save me-2"></i> Guardar y Continuar
+                                <i class="fas fa-save me-2"></i> Guardar Registro
                             </button>
                         </div>
                     </form>
@@ -156,25 +189,37 @@
 </div>
 
 <script>
-    // Función para mostrar/ocultar campos según el tipo
     function toggleFields() {
         const tipo = document.getElementById('tipo_registro').value;
+        const isEmpleado = (tipo === 'empleado');
+
         const camposEmpleado = document.getElementById('campos-empleado');
         const camposNino = document.getElementById('campos-nino');
-        const inputCedula = document.getElementById('cedula');
 
-        if (tipo === 'empleado') {
-            camposEmpleado.style.display = 'block';
-            camposNino.style.display = 'none';
-            inputCedula.required = true; // Cédula obligatoria para empleados
+        camposEmpleado.style.display = isEmpleado ? 'block' : 'none';
+        camposNino.style.display = isEmpleado ? 'none' : 'block';
+
+        const inputCedula = document.querySelector('input[name="cedula"]');
+        const inputCargo = document.querySelector('input[name="cargo"]');
+        const selectDepto = document.querySelector('select[name="departamento"]');
+        const inputRepresentante = document.querySelector('input[name="representante_nombre"]');
+        const inputTelefono = document.querySelector('input[name="telefono_emergencia"]');
+
+        if (isEmpleado) {
+            inputCedula.required = true;
+            inputCargo.required = true;
+            if(selectDepto) selectDepto.required = true;
+            inputRepresentante.required = false;
+            inputTelefono.required = false;
         } else {
-            camposEmpleado.style.display = 'none';
-            camposNino.style.display = 'block';
-            inputCedula.required = false; // Cédula opcional para niños
+            inputCedula.required = false;
+            inputCargo.required = false;
+            if(selectDepto) selectDepto.required = false;
+            inputRepresentante.required = true;
+            inputTelefono.required = true;
         }
     }
 
-    // Previsualización de imagen
     function previewImage(input) {
         const preview = document.getElementById('imageDisplay');
         const icon = document.getElementById('cameraIcon');
@@ -189,5 +234,7 @@
             reader.readAsDataURL(input.files[0]);
         }
     }
+
+    window.onload = toggleFields;
 </script>
 @endsection

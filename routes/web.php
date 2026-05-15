@@ -48,37 +48,47 @@ Route::middleware(['auth', 'role:Administrador'])->prefix('admin')->group(functi
     Route::get('/usuarios/{user}/editar', [UserController::class, 'edit'])->name('admin.usuarios.edit');
     Route::put('/usuarios/{user}', [UserController::class, 'update'])->name('admin.usuarios.update');
     Route::delete('/usuarios/{user}', [UserController::class, 'destroy'])->name('admin.usuarios.destroy');
+    Route::get('/ajustes', [AdminController::class, 'ajustes'])->name('admin.ajustes.index');
+    Route::post('/ajustes/reordenar', [AdminController::class, 'reordenarSecuencia'])->name('admin.ajustes.reordenar');
+  // --- GESTIÓN DE PERMISOS ---
+Route::get('/permisos', [AdminController::class, 'gestionarPermisos'])->name('admin.permisos');
+// Usaremos solo una ruta para el guardado masivo
+Route::post('/permisos/guardar-todo', [AdminController::class, 'guardarPermisosTodo'])->name('admin.permisos.update_all');
+Route::get('/ajustes/logs', [AdminController::class, 'verLogs'])->name('admin.ajustes.logs');
 });
 
 // Grupo Operador
 Route::middleware(['auth', 'role:Operador'])->prefix('operador')->group(function () {
-    // Dashboard e Inicio
+    // Dashboard
     Route::get('/', [OperadorController::class, 'index'])->name('operador.dashboard');
 
-    // Gestión de Personal (CRUD)
-    Route::get('/listado-personal', [OperadorController::class, 'listadoPersonal'])->name('operador.listado-personal');
+    // --- GESTIÓN ÚNICA DE GUARDADO ---
     Route::get('/cargar-personal', [OperadorController::class, 'cargarPersonal'])->name('operador.cargar-personal');
+    // Esta única ruta manejará tanto empleados como niños con la lógica de reutilización de IDs
     Route::post('/guardar-personal', [OperadorController::class, 'guardarPersonal'])->name('operador.guardar-personal');
 
-    // Edición y Actualización (Cambiado a PUT para coincidir con tu vista)
+    // --- PERSONAL INSTITUCIONAL ---
+    Route::get('/listado-personal', [OperadorController::class, 'listadoPersonal'])->name('operador.listado-personal');
     Route::get('/editar-personal/{id}', [OperadorController::class, 'editarPersonal'])->name('operador.editar-personal');
     Route::put('/actualizar-personal/{id}', [OperadorController::class, 'actualizarPersonal'])->name('operador.actualizar-personal');
 
-    // Eliminación
-    Route::delete('/borrar-personal/{id}', [OperadorController::class, 'borrarPersonal'])->name('operador.borrar-personal');
-
-    // Carnetización y Vistas
-    Route::get('/ver-carnet/{id}', [OperadorController::class, 'verCarnet'])->name('operador.ver-carnet');
-    Route::get('/imprimir-carnet/{id}', [OperadorController::class, 'imprimirCarnet'])->name('operador.imprimir-carnet');
-
-    // Módulo Vacacional
+    // --- PLAN VACACIONAL ---
     Route::get('/listado-vacacional', [OperadorController::class, 'listadoVacacional'])->name('operador.listado-vacacional');
-    Route::post('/guardar-nino', [OperadorController::class, 'storeNino'])->name('operador.store-nino');
-    Route::get('/operador/ver-carnet-nino/{id}', [OperadorController::class, 'verCarnetNino'])->name('operador.ver-carnet-nino');
-    Route::get('/operador/vacacional/editar/{id}', [App\Http\Controllers\OperadorController::class, 'editarVacacional'])->name('operador.editar-vacacional');
-Route::put('/operador/vacacional/actualizar/{id}', [OperadorController::class, 'actualizarVacacional'])->name('operador.actualizar-vacacional');
+    Route::get('/editar-vacacional/{id}', [OperadorController::class, 'editarVacacional'])->name('operador.editar-vacacional');
+    Route::put('/actualizar-vacacional/{id}', [OperadorController::class, 'actualizarVacacional'])->name('operador.actualizar-vacacional');
+
+    // --- CARNETIZACIÓN Y ELIMINACIÓN ---
+    Route::delete('/borrar-personal/{id}', [OperadorController::class, 'borrar-personal'])->name('operador.borrar-personal');
+    Route::get('/ver-carnet/{id}', [OperadorController::class, 'verCarnet'])->name('operador.ver-carnet');
+    Route::get('/ver-carnet-nino/{id}', [OperadorController::class, 'verCarnetNino'])->name('operador.ver-carnet-nino');
+    Route::get('/imprimir-carnet/{id}', [OperadorController::class, 'imprimirCarnet'])->name('operador.imprimir-carnet');
 });
 // Grupo Auditor
 Route::middleware(['auth', 'role:Auditor'])->prefix('auditor')->group(function () {
     Route::get('/', [AuditorController::class, 'index'])->name('auditor.dashboard');
+    Route::post('/backup', [AuditorController::class, 'descargarBackup'])->name('auditor.backup');
+    Route::get('/logs', [AuditorController::class, 'visorLogs'])->name('auditor.logs');
+    Route::get('/tablas', [AuditorController::class, 'auditoriaTablas'])->name('auditor.tablas');
+    Route::get('/usuarios-actividad', [AuditorController::class, 'actividadUsuarios'])->name('auditor.usuarios');
+    Route::get('/exportar-evidencias', [AuditorController::class, 'exportarEvidencias'])->name('auditor.exportar');
 });
